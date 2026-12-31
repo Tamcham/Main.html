@@ -1,7 +1,7 @@
 // Level builder: plays the inputs through the core while the level is being written and places objects around the real path.
 const GD = require('../gdcore.js'), { World, init, clone, step, SPEED } = GD, OB = GD.T;
 // the level enters the song here (seconds); T = tick of a bar / eighth counted in the song
-const START = 34.9, T = (bar, q = 0) => Math.round((.629 + 2 * bar + .25 * q - START) * 240), snap = (v, g = 30) => Math.round(v / g) * g, fl = (v, g = 30) => Math.floor(v / g) * g, cl = (v, g = 30) => Math.ceil(v / g) * g;
+const START = 34, T = (bar, q = 0) => Math.round((.629 + 2 * bar + .25 * q - START) * 240), snap = (v, g = 30) => Math.round(v / g) * g, fl = (v, g = 30) => Math.floor(v / g) * g, cl = (v, g = 30) => Math.ceil(v / g) * g;
 const ID = { cube: 12, ship: 13, ball: 47, ufo: 111, wave: 660, robot: 745, spider: 1331, swing: 1933, normal: 10, flip: 11, mini: 101, big: 99, dual: 286, single: 287, '0.5': 200, '1': 201, '2': 202, '3': 203, '4': 1334 };
 class B {
   constructor() { this.o = []; this.W = new World(); this.s = init(); this.h = 0; this.e = 0; this.tg = []; this.p = []; this.secs = []; this.bl = new Set(); this.dead = 0; this.fr = [] }
@@ -17,7 +17,7 @@ class B {
   peek(k, ins = [], hold = this.h) { const s = clone(this.s), r = [], tg = []; for (const [a, b] of ins) tg.push(a, b); let h = hold, q = 0; while (s.k < k) { let e = 0; while (q < tg.length && tg[q] <= s.k) { h ^= 1; e = h; q++ } const ok = step(this.W, s, h, e); r.push({ k: s.k, x: s.x, y: s.y, v: s.v, g: s.g, gr: s.gr, dead: s.dead }); if (!ok) break } r.s = s; return r }
   // ---------------- objects
   add(i, x, y, o) { const e = Object.assign({ i, x: +x.toFixed(2), y: +y.toFixed(2) }, o); this.o.push(e); this.W.add(e); return e }
-  blk(x, y) { const k = x + ',' + y; if (this.bl.has(k)) return; this.bl.add(k); this.add(1, x, y) }
+  blk(x, y) { const k = (+x.toFixed(2)) + ',' + (+y.toFixed(2)); if (this.bl.has(k)) return; this.bl.add(k); this.add(1, x, y) }
   fill(x0, y0, x1, y1) { for (let x = x0; x < x1 - 1; x += 30) for (let y = y0; y < y1 - 1; y += 30) this.blk(x + 15, y + 15); return this }
   wall(x0, x1, lo, hi) { const F = this.s.fl, C = Math.min(this.s.ce, 330); for (let x = x0; x < x1 - 1; x += 30) { if (lo !== false) for (let y = lo - 30; y > F - 29; y -= 30) this.blk(x + 15, y + 15); if (hi !== false) for (let y = hi; y < C - 1; y += 30) this.blk(x + 15, y + 15) } return this }
   // spikes: y is the surface they stand on, d = up | down
@@ -81,11 +81,11 @@ class B {
   corridor(poly, lo, hi, o = {}) {
     const F = this.s.fl, C = this.s.ce, m = this.s.mini ? 2 : 1, st = 30 * m, g = v => typeof v === 'function' ? v : () => v; lo = g(lo); hi = g(hi);
     for (let j = 0; j < poly.length - 1; j++) {
-      const [x0, y0] = poly[j], [x1, y1] = poly[j + 1], up = y1 > y0;
-      for (let x = x0; x < x1 - 1; x += 30) {
-        const a = y0 + (up ? 1 : -1) * m * (x - x0), b = a + (up ? st : -st), mn = Math.min(a, b), L = lo(j, x), H = hi(j, x);
-        if (L !== false) { const y = mn - L; if (y + st > F + 1) { if (y > F - st + 1) this.slope(x, y, up ? 'fu' : 'fd', m === 2); for (let z = y - 30, n = 0; z > F - 29 && n < (o.depth || 12); z -= 30, n++) this.blk(x + 15, z + 15) } }
-        if (H !== false) { const y = mn + H; if (y < C - 1) { this.slope(x, y, up ? 'cu' : 'cd', m === 2); for (let z = y + st, n = 0; z < C - 1 && n < (o.depth || 12); z += 30, n++) this.blk(x + 15, z + 15) } }
+      const [x0, y0] = poly[j], [x1, y1] = poly[j + 1], up = y1 > y0; // legs may have any length: the last piece slides back along the same diagonal
+      for (let i = 0, n = Math.ceil((x1 - x0) / 30 - .01); i < n; i++) {
+        const x = Math.max(x0, Math.min(x0 + 30 * i, x1 - 30)), a = y0 + (up ? 1 : -1) * m * (x - x0), mn = Math.min(a, a + (up ? st : -st)), L = lo(j, x), H = hi(j, x), D = o.depth || 3;
+        if (L !== false) { const y = mn - L; if (y + st > F + 1) { this.slope(x, y, up ? 'fu' : 'fd', m === 2); for (let z = y - 30, n = 0; z > F - 29 && n < D; z -= 30, n++) this.blk(x + 15, z + 15) } }
+        if (H !== false) { const y = mn + H; if (y < C - 1) { this.slope(x, y, up ? 'cu' : 'cd', m === 2); for (let z = y + st, n = 0; z < C - 1 && n < D; z += 30, n++) this.blk(x + 15, z + 15) } }
       }
     } return this;
   }
