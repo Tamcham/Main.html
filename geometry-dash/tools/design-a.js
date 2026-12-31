@@ -24,7 +24,7 @@ module.exports.intro = function (b) {
   r = hop(b, T(1, 7) + 6, 240, T(2, 2), { nojump: 1, post: 4 });
   r = hop(b, T(2, 2), 210, T(2, 4), { thick: 60, post: 4 }); b.sp(r.x0 - 15, 240, 'down'); b.sp(r.x0 - 45, 240, 'down', 39);
   r = hop(b, T(2, 4), 180, T(2, 6), { thick: 90, post: 4 }); b.sps(r.x0 + 15, 3, 0, 'up', 39);
-  r = hop(b, T(2, 6), 60, T(3, 1), { orbs: [[T(2, 7), 'green']], thick: 60, post: 2 }); b.saw(b.at(T(2, 7)).x + 100, 205, 's');
+  r = hop(b, T(2, 6), 60, T(3, 1), { orbs: [[T(2, 7), 'green']], thick: 60, post: 2 }); b.saw(b.at(T(2, 7)).x + 100, 205, 's'); b.lid(T(1, 7), T(2, 7) + 30, 300);
   // stairs of thin slabs, last orb throws the cube into the ship
   r = hop(b, T(3, 1), 90, T(3, 3), { thick: 30, post: 2 }); b.sps(r.x0 + 15, Math.round((r.x1 - r.x0) / 30), 60, 'down', 39); b.sps(r.x0 - 75, 9, 0, 'up');
   b.to(T(3, 3)); { const k1 = T(3, 4), ins = [[T(3, 3), T(3, 3) + 14]]; const p = b.peek(k1, ins).pop(); b.add(36, p.x, p.y); b.tap(T(3, 3)); b.tap(k1); }
@@ -41,7 +41,7 @@ module.exports.intro = function (b) {
   // ---------------------------------------------------------------- 3 robot 2x, bars 8-9: short hops under low ceilings, long ones over walls
   b.sec('Robot 1', 'robot'); b.mode('robot', T(8, 0) - 20);
   const rob = (k, hold, H, kn, o) => hop(b, k, H, kn, Object.assign({ hold }, o));
-  b.to(T(8, 1)); let x = b.s.x; r = rob(T(8, 1), 12, 0, T(8, 3)); b.sp(snap((x + r.x) / 2, 15), 0); b.fill(fl(x) - 30, 150, fl(x) + 120, 330); b.sps(fl(x) - 15, 5, 150, 'down', 39);
+  b.to(T(8, 1)); let x = b.s.x; r = rob(T(8, 1), 20, 0, T(8, 3)); b.sp(snap((x + r.x) / 2, 15), 0); b.fill(fl(x) - 30, 150, fl(x) + 120, 330); b.sps(fl(x) - 15, 5, 150, 'down', 39);
   r = rob(T(8, 3), 62, 90, T(8, 6), { thick: 90, post: 0 }); r = rob(T(8, 6), 22, 90, T(9, 0), { thick: 90, post: 4 }); b.sps(r.x0 - 45, 1, 0, 'up'); b.sps(r.x0 - 75, 1, 0, 'up');
   r = rob(T(9, 0), 66, 180, T(9, 3), { thick: 30, post: 0 }); b.sps(r.x0 - 45, 9, 0, 'up'); b.sps(r.x0 + 15, Math.round((r.x1 - r.x0) / 30), 150, 'down', 39);
   b.fill(r.x0 + 90, 270, r.x1 + 60, 330); b.sps(r.x0 + 105, Math.round((r.x1 - r.x0) / 30) - 1, 270, 'down', 39);

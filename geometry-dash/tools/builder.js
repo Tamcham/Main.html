@@ -26,6 +26,8 @@ class B {
   saw(x, y, size = 'm') { return this.add({ l: 1705, m: 1706, s: 1707 }[size], x, y) }
   orb(k, kind, dy = 0, dx = 0) { const p = this.at(k) || this.peek(k).pop(); return this.add({ yellow: 36, pink: 141, red: 1333, green: 1022, dash: 1704, gdash: 1751 }[kind], p.x + dx, p.y + dy) }
   pad(x, y, kind, up = 1) { const i = { yellow: 35, pink: 140, red: 1332, blue: 67 }[kind], h = { 35: 2, 140: 2.5, 1332: 3.4, 67: 3 }[i]; return this.add(i, x, y + (up ? h : -h), up ? undefined : { fy: 1 }) }
+  // spikes hanging in the open sky over upside down cube parts: a missed orb ends there and not half a minute later
+  lid(k0, k1, y) { const a = snap(this.at(k0).x) + 15, z = this.at(k1).x; for (let x = a; x < z; x += 30) if (!this.o.some(q => Math.abs(q.x - x) < 29 && q.y > y - 100 && q.y < y + 60)) this.sp(x, y, 'down'); return this }
   // portal whose contact starts at tick k. It sits on the grid so that a frame of blocks can close the way around it (frames())
   portal(kind, k, y, o = {}) {
     const i = ID[kind], d = OB[i], sp = d.t === 'speed', sc = sp ? 1.25 : 1, R = GD.half(this.s), f = this.peek(k), py = f.length ? f[f.length - 1].y : this.s.y, ph = this.s.mode === 'wave' ? 15 : 0;

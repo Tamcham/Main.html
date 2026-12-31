@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Gristle Simulator</title>
+<meta name="claude:search" content="Playable Geometry Dash style level simulator for the layout Gristle, a wave-heavy demon in black and blood red. Tap or press space to play, practise with checkpoints, watch the bot, start at any part, slow down, show hitboxes and load your own song file. A level map shows every part, the choke points and where you died. Rhythm platformer, GD layout tester.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@500;700&display=swap">
+<style>
+:root{--bg:#0b0607;--ink:#f3e6da;--red:#c4121f;--deep:#5d0911;--dim:#b79f95;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.5 Barlow,"Segoe UI",sans-serif;overflow-x:clip;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+h1,h2{font:400 34px/1.05 Anton,Impact,sans-serif;margin:0}h2{font-size:30px}
+button,.file{font:700 16px/1 Barlow,sans-serif;color:var(--ink);background:#2a1114;border:0;min-height:44px;padding:0 16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;touch-action:manipulation}
+button:hover,.file:hover{background:#45161b}button[aria-pressed=true]{background:var(--ink);color:#1a0709}
+button:focus-visible,.file:focus-within,input:focus-visible{outline:3px solid #ffd9c2;outline-offset:2px}
+#stage{position:relative;width:100%;height:min(56.25vw,72vh);min-height:210px;background:#1a0709;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overflow:hidden}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#stage.full{position:fixed;inset:0;height:100dvh;width:100vw;z-index:20}
+#menu{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,2.4vh,20px);background:linear-gradient(#14060866,#140608b8);text-align:center;padding:10px;touch-action:manipulation}
+#menu h1{font-size:clamp(34px,8vw,92px)}
+#menu p{margin:0;font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#menu .go{background:var(--red);font-size:20px;min-height:54px;padding:0 30px}#menu .go:hover{background:#e01b2a}
+.hud{position:absolute;display:flex;gap:6px;z-index:2}
+.hud button{min-width:44px;padding:0 10px;background:#0009}
+#tl{top:max(6px,env(safe-area-inset-top));left:max(6px,env(safe-area-inset-left))}#tr{top:max(6px,env(safe-area-inset-top));right:max(6px,env(safe-area-inset-right))}#cp{bottom:max(8px,env(safe-area-inset-bottom));right:max(8px,env(safe-area-inset-right))}
+#bar{background:var(--deep);padding:12px max(16px,calc(50vw - 620px));display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#bar .sp{flex:1}
+main{max-width:1272px;margin:auto;padding:0 16px 40px}
+section{padding-top:30px}
+p{max-width:70ch;margin:8px 0}
+#map{width:100%;height:190px;display:block;margin-top:14px;cursor:pointer;touch-action:pan-x pan-y}
+#mapbox{overflow-x:auto}#mapbox canvas{min-width:900px}
+#parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(164px,1fr));gap:4px;margin-top:14px}
+#parts button{display:grid;grid-template-columns:1fr auto;gap:4px 8px;padding:10px 12px;min-height:62px;text-align:left;align-content:center;line-height:1.15;border-left:6px solid var(--c)}
+#parts small{font-weight:500;font-size:14px;color:var(--dim)}#parts small:nth-child(4){text-align:right}
+#parts button[aria-pressed=true] small{color:#6b3a36}
+#parts .hard{background:#6d0b15}
+#stats{display:flex;flex-wrap:wrap;gap:6px 34px;margin:12px 0}#stats div{font-size:15px;color:var(--dim)}#stats b{display:block;font:400 40px/1.1 Anton,Impact,sans-serif;color:var(--ink)}
+input[type=range]{accent-color:var(--red);width:150px;height:44px;vertical-align:middle}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+.set{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:12px}
+#msg{min-height:1.5em;color:#ffc9b5}
+#out{width:100%;height:110px;background:#1a0a0c;color:var(--ink);border:1px solid var(--deep);font:14px/1.4 monospace}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 18px;margin:12px 0}dt{font-weight:700}dd{margin:0;color:var(--dim)}
+@media(max-width:600px){#bar{padding:10px 12px}#bar button{padding:0 12px;flex:1 1 auto}#bar .sp{display:none}body{font-size:16px}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="game" aria-label="Spielfeld"></canvas>
+  <div class="hud" id="tl" hidden><button id="pause" aria-label="Pause">II</button></div>
+  <div class="hud" id="tr"><button id="full">Vollbild</button></div>
+  <div class="hud" id="cp" hidden><button id="cpdel">Checkpoint weg</button><button id="cpadd">Checkpoint</button></div>
+  <div id="menu"><h1 id="mt">Gristle</h1><p id="ms">Level wird geladen</p><div class="row"><button class="go" id="play" disabled>Spielen</button><button id="prac" disabled>Practice</button><button id="bot" disabled>Bot zuschauen</button></div></div>
+</div>
+<div id="bar">
+  <button id="slow">Tempo 100 %</button><button id="hit" aria-pressed="false">Hitboxen</button><button id="line" aria-pressed="false">Ideallinie</button><button id="noclip" aria-pressed="false">Noclip</button>
+  <span class="sp"></span>
+  <label class="file">Eigenen Song laden<input type="file" id="song" accept="audio/*,.mp3,.ogg,.wav,.m4a"></label><button id="mute" aria-pressed="false">Ton aus</button>
+</div>
+<main>
+  <section>
+    <h2>Ab welchem Part?</h2>
+    <p id="msg" role="status">Tippe auf die Karte oder einen Part. Dunkelrote Parts sind die Choke Points. Die Frames zeigen, wie viel Timing du dort pro Klick hast (bei 60 fps).</p>
+    <div id="mapbox"><canvas id="map" aria-label="Karte des Levels mit Startpunkten"></canvas></div>
+    <div id="parts"></div>
+  </section>
+  <section>
+    <h2>Dein Stand</h2>
+    <div id="stats"></div>
+    <div class="row" style="justify-content:flex-start"><button id="copy">Ergebnis kopieren</button><button id="reset">Zurücksetzen</button></div>
+    <textarea id="out" hidden readonly aria-label="Ergebnis zum Kopieren"></textarea>
+  </section>
+  <section>
+    <h2>Song und Versatz</h2>
+    <p id="sname">Ohne eigene Datei läuft ein selbst gebauter 120-BPM-Beat mit den Drops an denselben Stellen. Deine Datei bleibt in diesem Browser.</p>
+    <div class="set"><label>Lautstärke <input type="range" id="vol" min="0" max="1" step="0.05" value="0.8"></label><span>Versatz <b id="sh">0 ms</b></span><span class="row"><button data-s="-100">−100</button><button data-s="-10">−10</button><button data-s="10">+10</button><button data-s="100">+100</button></span><button id="forget" hidden>Eigenen Song entfernen</button></div>
+  </section>
+  <section>
+    <h2>Steuerung</h2>
+    <dl><dt>Springen</dt><dd>Tippen, Leertaste, Pfeil hoch oder Maus</dd><dt>R</dt><dd>Neustart</dd><dt>P oder Esc</dt><dd>Pause</dd><dt>C und X</dt><dd>Checkpoint setzen und löschen (Practice)</dd><dt>H und L</dt><dd>Hitboxen und Ideallinie</dd></dl>
+  </section>
+</main>
+<script src="gdcore.js"></script>
+<script src="gfx.js"></script>
+<script src="song.js"></script>
+<script src="sim.js"></script>
+</body>
+</html>
