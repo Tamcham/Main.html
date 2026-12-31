@@ -1,20 +1,21 @@
 // The playable simulator: fixed 240 Hz physics from gdcore.js, inputs are applied at the tick in which they really happened.
 {
-const $ = id => document.getElementById(id), stage = $('stage'), cv = $('game'), c = cv.getContext('2d'), KEY = 'gristle-1', calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id), stage = $('stage'), cv = $('game'), c = cv.getContext('2d'), KEY = 'gristle-2', calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const MODE = { cube: 'Cube', ship: 'Ship', ball: 'Ball', ufo: 'UFO', wave: 'Wave', robot: 'Robot', spider: 'Spider', swing: 'Swing' }, CHOKE = ['Tunnel', 'DROP 1 Wave', 'DROP 2 Wave', 'Dual Wave', 'Last Ship', 'Final Wave'];
 const PAL = { intro: ['#2b0f14', '#140709'], drop: ['#8d0b17', '#3a050a'], calm: ['#2a2628', '#121011'], build: ['#54101a', '#22070b'], bone: ['#a01522', '#250306'] };
-const palOf = n => /DROP|Drop/.test(n) ? 'drop' : /Break|Swing|Silence/.test(n) ? 'calm' : /Build|Mini Ship|Tunnel/.test(n) ? 'build' : /Dual|Final|Last|Mini Wave|End/.test(n) ? 'bone' : 'intro';
+const palOf = n => /DROP|Drop|Flip/.test(n) ? 'drop' : /Break|Swing|Silence/.test(n) ? 'calm' : /Build|Mini Ship|Tunnel/.test(n) ? 'build' : /Dual|Final|Last|Mini Wave|End/.test(n) ? 'bone' : 'intro';
 let L, W, cells, snaps = [], path = [], save = { att: 0, best: 0, pbest: 0, prac: 0, d: {}, part: {}, shift: 0, vol: .8, on: true };
-try { save = Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')) } catch (e) {}
+try { const o = JSON.parse(localStorage.getItem('gristle-1') || '{}'); for (const k of ['shift', 'vol', 'on']) if (o[k] !== undefined) save[k] = o[k]; save = Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')) } catch (e) {} // settings outlive a new layout, records do not
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)) } catch (e) {} };
 // ---------------------------------------------------------------- game state
 let G = null, sec = 0, speed = 1, opt = { hit: false, line: false, noclip: false }, down = 0, last = 0, ev = [], bg = [43, 15, 20, 20, 7, 9];
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), secAt = k => { let i = 0; while (i + 1 < L.secs.length && L.secs[i + 1].k0 <= k) i++; return i };
+const pct = k => snaps[Math.min(L.end, k)][0].x / snaps[L.end][0].x * 100, kOf = p => { let k = 0; while (k < L.end && pct(k) < p) k++; return k }; // percent = distance, like in the game
 function boot(level) {
   L = level; W = new GD.World(L.objs); cells = GFX.prep(L.objs); const s = GD.init(); let q = 0, h = 0; snaps[0] = [GD.clone(s), 0];
   while (s.k < L.end) { let e = 0; while (q < L.toggles.length && L.toggles[q] <= s.k) { h ^= 1; e = h; q++ } GD.step(W, s, h, e); if (s.k % 2 === 0) path.push([s.x, s.y, h, s.mode, s.dual ? s.dual.y : null]); snaps[s.k] = [GD.clone(s), h] }
   L.secs.forEach((z, i) => { let k = z.k0; if (i) while (k < L.end && (snaps[k][0].mode !== z.tag || snaps[k][1])) k++; z.start = k }); // right behind the portal, never in the middle of a hold
-  for (const id of ['play', 'prac', 'bot']) $(id).disabled = false; parts(); stats(); map(); menu('Gristle', 'Layout ohne Deko, 1:45. Ziel: Medium bis Hard Demon');
+  for (const id of ['play', 'prac', 'bot']) $(id).disabled = false; parts(); stats(); map(); menu('Gristle', 'Layout ohne Deko, 1:14. Ziel: Medium bis Hard Demon');
   const idle = window.requestIdleCallback || (f => setTimeout(f, 300)); SONG.saved().then(f => { if (f) SONG.file(f, false).then(named).catch(() => {}); idle(() => SONG.prep()) });
 }
 function begin(kind, from) {
@@ -27,7 +28,7 @@ function spawn(from) {
   if (g.kind === 'play') { if (g.sec === 0) save.att++; else { const p = save.part[L.secs[g.sec].name] || (save.part[L.secs[g.sec].name] = { n: 0, ok: 0 }); p.n++ } store() } else if (g.kind === 'practice') { save.prac++; store() }
   const wait = s.k > 0 ? 650 : 250; g.t0 = performance.now() + wait; g.kBase = s.k; g.snd = 0; g.fair = 1; SONG.stop(); last = performance.now();
 }
-function sound() { if (G.kind !== 'x') SONG.play(G.s.k / 240, speed) }
+function sound() { if (G.kind !== 'x') SONG.play(G.s.k / 240 + L.off, speed) }
 function rebase(now) { G.t0 = now; G.kBase = G.s.k }
 function advance(now) {
   const g = G; if (speed < 1 || opt.noclip) g.fair = 0; if (now < g.t0) return; if (!g.snd) { g.snd = 1; sound() } if (now - last > 250) { rebase(now); sound() }
@@ -50,7 +51,7 @@ function spin(s, g) { // icon rotation, only for the eye
 function fx(s) { const g = G, n = s.ev === 5 ? 14 : s.ev === 4 ? 10 : s.ev === 2 ? 8 : 0; for (let i = 0; i < n; i++) g.parts.push({ x: s.x, y: s.y, a: Math.random() * 6.28, v: 60 + Math.random() * 130, t: 0, l: .4, r: 3 }) }
 function die(now) {
   const g = G, s = g.s; g.dead = now; SONG.stop(); for (let i = 0; i < 26; i++) g.parts.push({ x: s.x, y: s.dual && /dual/.test(s.why) ? s.dual.y : s.y, a: Math.random() * 6.28, v: 60 + Math.random() * 260, t: 0, l: .6, r: 2 + Math.random() * 4 });
-  if (g.kind === 'play' && g.fair) { const p = Math.floor(s.k / L.end * 100), n = L.secs[secAt(s.k)].name; save.d[n] = (save.d[n] || 0) + 1; if (g.sec === 0 && p > save.best) { save.best = p; g.nb = p } else g.nb = 0; store(); stats(); map() }
+  if (g.kind === 'play' && g.fair) { const p = Math.floor(pct(s.k)), n = L.secs[secAt(s.k)].name; save.d[n] = (save.d[n] || 0) + 1; if (g.sec === 0 && p > save.best) { save.best = p; g.nb = p } else g.nb = 0; store(); stats(); map() }
 }
 function win() {
   const g = G; g.done = performance.now(); SONG.stop(); if (g.kind === 'play' && g.fair) { if (g.sec === 0) { save.best = 100 } else (save.part[L.secs[g.sec].name] = save.part[L.secs[g.sec].name] || { n: 1, ok: 0 }).ok++; store() } stats(); map();
@@ -65,7 +66,7 @@ function camera(s, g) { // like the game: player sits left of the middle, fixed 
   const free = s.mode === 'cube' || s.mode === 'robot', w = 320 * VW / VH; let m = g.cam || (g.cam = { y: null }); let ty; if (free) { ty = m.y === null ? -70 : m.y; if (s.y > ty + 215) ty = s.y - 215; if (s.y < ty + 105) ty = Math.max(-70, s.y - 105) } else ty = (s.fl + s.ce) / 2 - 160; m.y = m.y === null ? ty : m.y + (ty - m.y) * (free ? .16 : .09); return { x: s.x - Math.min(w * .37, w / 2 - 40), y: m.y, w }
 }
 function draw(now) {
-  const g = G, demo = !g, k = demo ? 0 : g.s.k, s = demo ? snaps[sec ? Math.min(L.end, L.secs[sec].start + 60) : 19850][0] : g.s; if (demo) draw.g = Object.assign(draw.g || {}, { cam: null }); const cam = camera(s, demo ? draw.g : g), z = VH / 320, t = (demo ? s.k : k) / 240;
+  const g = G, demo = !g, k = demo ? 0 : g.s.k, s = demo ? snaps[sec ? Math.min(L.end, L.secs[sec].start + 60) : 1560][0] : g.s; if (demo) draw.g = Object.assign(draw.g || {}, { cam: null }); const cam = camera(s, demo ? draw.g : g), z = VH / 320, t = (demo ? s.k : k) / 240 + L.off;
   const want = [...rgb(PAL[palOf(L.secs[secAt(s.k)].name)][0]), ...rgb(PAL[palOf(L.secs[secAt(s.k)].name)][1])]; for (let i = 0; i < 6; i++) bg[i] += (want[i] - bg[i]) * .12;
   const beat = calm || demo ? 0 : Math.exp(-(((t - .629) % .5 + .5) % .5) * 9) * (t > 35.3 && t < 44.8 || t > 63.8 ? .22 : .07), lit = (i, m) => `rgb(${[0, 1, 2].map(j => Math.min(255, bg[i + j] * (1 + beat) * m) | 0)})`;
   c.setTransform(1, 0, 0, 1, 0, 0); const gr = c.createLinearGradient(0, 0, 0, VH); gr.addColorStop(0, lit(0, 1)); gr.addColorStop(1, lit(3, 1)); c.fillStyle = gr; c.fillRect(0, 0, VW, VH);
@@ -83,7 +84,7 @@ function draw(now) {
 function trail(g) { const T = g.trail, s = g.s; if (T.length < 2) return; for (const id of [1, 3]) for (const wave of [1, 0]) { c.strokeStyle = wave ? (id === 1 ? '#ffffff' : '#ff5a66') : 'rgba(255,217,194,.4)'; c.lineWidth = wave ? (s.mini ? 3 : 5) : 2.5; c.lineJoin = 'miter'; c.lineCap = 'butt'; c.beginPath(); let on = 0; for (let i = wave ? 0 : Math.max(0, T.length - 34); i < T.length; i++) { const p = T[i]; if (p[id] === null || p[2] !== wave) { on = 0; continue } on ? c.lineTo(p[0], p[id]) : c.moveTo(p[0], p[id]); on = 1 } const y = id === 1 ? s.y : s.dual ? s.dual.y : null; if (on && y !== null && !g.dead) c.lineTo(s.x, y); c.stroke() } }
 function line(x0, x1) { let a = 0, b = path.length - 1; while (a < b) { const m = a + b >> 1; path[m][0] < x0 ? a = m + 1 : b = m } for (const h of [0, 1]) { c.strokeStyle = h ? '#ffd23c' : 'rgba(110,220,255,.75)'; c.lineWidth = h ? 2.4 : 1.6; c.beginPath(); for (let i = Math.max(1, a); i < path.length && path[i][0] < x1; i++) if (path[i][2] === h) { c.moveTo(path[i - 1][0], path[i - 1][1]); c.lineTo(path[i][0], path[i][1]) } c.stroke() } }
 function hud(g, s, now) {
-  const p = Math.min(100, s.k / L.end * 100), u = VH / 320, bw = Math.min(VW * .34, 300 * u), x = VW / 2 - bw / 2 - 16 * u; c.fillStyle = '#000a'; c.fillRect(x, 9 * u, bw, 6 * u); c.fillStyle = '#e01b2a'; c.fillRect(x, 9 * u, bw * p / 100, 6 * u); c.fillStyle = '#f3e6da'; c.textBaseline = 'middle'; c.textAlign = 'left'; c.font = `700 ${12 * u}px Barlow,sans-serif`; const txt = (t, x, y) => { c.lineJoin = 'round'; c.lineWidth = 3.4 * u; c.strokeStyle = '#120507'; c.strokeText(t, x, y); c.fillText(t, x, y) }; txt(Math.floor(p) + ' %', x + bw + 6 * u, 12.5 * u);
+  const p = Math.min(100, pct(s.k)), u = VH / 320, bw = Math.min(VW * .34, 300 * u), x = VW / 2 - bw / 2 - 16 * u; c.fillStyle = '#000a'; c.fillRect(x, 9 * u, bw, 6 * u); c.fillStyle = '#e01b2a'; c.fillRect(x, 9 * u, bw * p / 100, 6 * u); c.fillStyle = '#f3e6da'; c.textBaseline = 'middle'; c.textAlign = 'left'; c.font = `700 ${12 * u}px Barlow,sans-serif`; const txt = (t, x, y) => { c.lineJoin = 'round'; c.lineWidth = 3.4 * u; c.strokeStyle = '#120507'; c.strokeText(t, x, y); c.fillText(t, x, y) }; txt(Math.floor(p) + ' %', x + bw + 6 * u, 12.5 * u);
   c.textAlign = 'center'; c.font = `700 ${10 * u}px Barlow,sans-serif`; const z = L.secs[secAt(s.k)]; txt(z.name + (g.kind === 'bot' ? ', Bot' : g.kind === 'practice' ? ', Practice' : '') + (opt.noclip ? `, Noclip: ${g.hits}` : ''), VW / 2, 25 * u);
   if (g.kind !== 'bot' && s.k - g.k0 < 330) { c.globalAlpha = Math.min(1, (330 - s.k + g.k0) / 90); c.font = `400 ${24 * u}px Anton,Impact,sans-serif`; c.fillStyle = '#fff'; txt('Versuch ' + g.att, VW / 2, 62 * u); c.globalAlpha = 1 }
   if (g.dead && g.nb) { c.font = `400 ${34 * u}px Anton,Impact,sans-serif`; c.fillStyle = '#fff'; txt('Neuer Rekord: ' + g.nb + ' %', VW / 2, VH * .42) }
@@ -117,7 +118,7 @@ $('mute').onclick = () => { save.on = SONG.on = !SONG.on; $('mute').setAttribute
 $('vol').oninput = e => { save.vol = +e.target.value; SONG.setVol(save.vol); store() }; const shift = d => { save.shift = SONG.shift = save.shift + d; $('sh').textContent = `${save.shift > 0 ? '+' : ''}${save.shift} ms`; store() }; for (const b of document.querySelectorAll('[data-s]')) b.onclick = () => shift(+b.dataset.s);
 $('vol').value = save.vol; SONG.vol = save.vol; SONG.on = save.on; $('mute').setAttribute('aria-pressed', !save.on); shift(0);
 const pick = i => { sec = i; [...$('parts').children].forEach((b, j) => b.setAttribute('aria-pressed', j === i)); G = null; SONG.stop(); menu('Gristle', i ? `Start: ${L.secs[i].name}` : 'Start: ganz von vorn'); map(); $('msg').textContent = i ? `Start ist jetzt ${L.secs[i].name}. Rekord zählt nur von vorn.` : 'Start ganz von vorn.' };
-function parts() { $('parts').innerHTML = L.secs.map((z, i) => `<button style="--c:${GFX.PORT[z.tag]}" class="${CHOKE.includes(z.name) ? 'hard' : ''}" aria-pressed="${i === sec}"><span>${z.name}</span><span>${Math.round(z.k0 / L.end * 100)} %</span><small>${MODE[z.tag]}${z.w ? `, ${Math.round(z.w)} Frames` : ''}</small><small></small></button>`).join(''); [...$('parts').children].forEach((b, i) => b.onclick = () => { pick(i); stage.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' }) }) }
+function parts() { $('parts').innerHTML = L.secs.map((z, i) => `<button style="--c:${GFX.PORT[z.tag]}" class="${CHOKE.includes(z.name) ? 'hard' : ''}" aria-pressed="${i === sec}"><span>${z.name}</span><span>${Math.round(pct(z.k0))} %</span><small>${MODE[z.tag]}${z.w ? `, ${Math.round(z.w)} Frames` : ''}</small><small></small></button>`).join(''); [...$('parts').children].forEach((b, i) => b.onclick = () => { pick(i); stage.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' }) }) }
 function stats() { const dn = Object.values(save.d).reduce((a, b) => a + b, 0), w = Object.entries(save.d).sort((a, b) => b[1] - a[1])[0]; $('stats').innerHTML = `<div><b>${save.best} %</b>Rekord von vorn</div><div><b>${save.att}</b>Versuche</div><div><b>${dn}</b>Tode</div><div><b>${w ? w[0] : 'keine'}</b>häufigste Todesstelle</div>`; L.secs.forEach((z, i) => { const b = $('parts').children[i]; if (b) b.lastChild.textContent = save.d[z.name] ? save.d[z.name] + '×' : '' }) }
 $('copy').onclick = async () => { const o = $('out'); o.value = `Gristle: Rekord ${save.best} %, ${save.att} Versuche, ${save.prac} Practice-Leben\nTode: ${L.secs.filter(z => save.d[z.name]).map(z => `${z.name} ${save.d[z.name]}`).join(', ') || 'keine'}\nAb Part (Versuche/geschafft): ${Object.entries(save.part).map(([n, p]) => `${n} ${p.n}/${p.ok}`).join(', ') || 'keine'}`; try { await navigator.clipboard.writeText(o.value); $('copy').textContent = 'Kopiert' } catch (e) { o.hidden = false; o.select() } setTimeout(() => $('copy').textContent = 'Ergebnis kopieren', 1600) };
 let sure = 0; $('reset').onclick = () => { if (!sure) { sure = 1; $('reset').textContent = 'Wirklich löschen?'; setTimeout(() => { sure = 0; $('reset').textContent = 'Zurücksetzen' }, 2500); return } Object.assign(save, { att: 0, best: 0, prac: 0, d: {}, part: {} }); store(); stats(); map() };
@@ -125,7 +126,7 @@ function map() { // whole level: path in the colour of the mode, choke points as
   if (!L) return; const m = $('map'), w = Math.max(900, m.clientWidth), h = 190, d = Math.min(2, devicePixelRatio || 1); m.width = w * d; m.height = h * d; const g = m.getContext('2d'); g.scale(d, d); g.fillStyle = '#1a0a0c'; g.fillRect(0, 0, w, h); const X = k => k / L.end * w, most = Math.max(1, ...Object.values(save.d));
   L.secs.forEach((z, i) => { const a = X(z.k0), b = X(i + 1 < L.secs.length ? L.secs[i + 1].k0 : L.end); if (CHOKE.includes(z.name)) { g.fillStyle = '#6d0b15'; g.fillRect(a, 0, b - a, h) } if (i === sec) { g.fillStyle = '#f3e6da33'; g.fillRect(a, 0, b - a, h) } const n = save.d[z.name]; if (n) { g.fillStyle = '#e01b2a'; g.fillRect(a + 1, h - 26 * n / most, b - a - 2, 26 * n / most) } });
   g.lineWidth = 2.4; g.lineJoin = 'round'; for (const id of [1, 4]) for (let i = 4, p = null; i < path.length; i += 4) { const q = path[i]; if (q[id] === null) { p = null; continue } const pt = [X(i * 2), 150 - Math.min(330, q[id]) * .42]; if (p) { g.strokeStyle = GFX.PORT[q[3]]; g.beginPath(); g.moveTo(...p); g.lineTo(...pt); g.stroke() } p = pt }
-  g.fillStyle = '#f3e6da'; g.font = '700 14px Barlow,sans-serif'; for (const [t, n] of [[35.38, 'Drop 1'], [63.88, 'Drop 2']]) { const x = X(t * 240); g.fillRect(x, 0, 2, h); g.fillText(n, x + 7, 16) } if (save.best) { const x = X(save.best / 100 * L.end); g.fillStyle = '#fff'; g.fillRect(x - 1, 24, 2, h); g.textAlign = x > w - 90 ? 'right' : 'left'; g.fillText(`Rekord ${save.best} %`, x + (x > w - 90 ? -6 : 6), 36); g.textAlign = 'left' }
+  g.fillStyle = '#f3e6da'; g.font = '700 14px Barlow,sans-serif'; for (const [t, n] of [[35.38, 'Drop 1'], [63.88, 'Drop 2']]) { const x = X((t - L.off) * 240); g.fillRect(x, 0, 2, h); g.fillText(n, x + 7, 16) } if (save.best) { const x = X(kOf(save.best)); g.fillStyle = '#fff'; g.fillRect(x - 1, 24, 2, h); g.textAlign = x > w - 90 ? 'right' : 'left'; g.fillText(`Rekord ${save.best} %`, x + (x > w - 90 ? -6 : 6), 36); g.textAlign = 'left' }
 }
 $('map').onclick = e => { const r = $('map').getBoundingClientRect(); pick(secAt((e.clientX - r.left) / r.width * L.end)) };
 const roStage = new ResizeObserver(() => { size(); map() }); roStage.observe(stage); size();

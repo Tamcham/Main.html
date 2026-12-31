@@ -1,15 +1,19 @@
 # Gristle
 
-Geometry Dash layout (gameplay only, no decoration yet), 1:45, 120 BPM, aimed at Medium to Hard Demon, plus the simulator it was built with.
+Geometry Dash layout (gameplay only, no decoration yet), 1:14, 120 BPM, aimed at Medium to Hard Demon, plus the simulator it was built with.
 
 - `index.html`: playable simulator (touch, keyboard, practice, bot, start at any part, hitboxes, slow motion, own song file). Serve the folder over http, for example `npx http-server geometry-dash`.
-- `export/Gristle`: the level, unverified. `export/Gristle_SP`: practice copy with a StartPos at 26 parts. Both as `.gdlvl` and `.gmd`, same content.
+- `export/Gristle`: the level, unverified. `export/Gristle_SP`: practice copy with a StartPos at 20 parts. Both as `.gdlvl` and `.gmd`, same content.
 - `level.json`: objects, bot inputs and parts. Everything else is generated from or tested against it.
+
+## Song
+
+The level enters the song at 0:30.129 (`START` in `tools/builder.js`, song offset `kA13` in the export), so the quiet intro is skipped. Drop 1 (0:35.38) comes 5 seconds in and is wave from start to end: 4x, mini 3x, 4x between saws. Drop 2 (1:03.88) runs to the end with five wave parts and short parts in other modes between them. Wave turns are written as lengths in sixteenths (`beat()` in `tools/parts.js`) and rounded to the 30-unit grid without drifting off the beat.
 
 ## Rebuild
 
 ```
-node tools/build.js            # design-a/b/c.js -> level.json
+node tools/build.js            # design-a/b/c.js + parts.js -> level.json
 node tools/tighten.js          # spikes against sloppy clicks in cube, robot, ball and spider parts
 node tools/analyze.js 80 --write   # timing windows, simulated players, places where they die
 node tools/leaks.js            # can any portal be missed?

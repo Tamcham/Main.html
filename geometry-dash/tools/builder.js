@@ -1,6 +1,7 @@
 // Level builder: plays the inputs through the core while the level is being written and places objects around the real path.
 const GD = require('../gdcore.js'), { World, init, clone, step, SPEED } = GD, OB = GD.T;
-const T = (bar, q = 0) => Math.round((.629 + 2 * bar + .25 * q) * 240), snap = (v, g = 30) => Math.round(v / g) * g, fl = (v, g = 30) => Math.floor(v / g) * g, cl = (v, g = 30) => Math.ceil(v / g) * g;
+// the level enters the song here (seconds); T = tick of a bar / eighth counted in the song
+const START = 30.129, T = (bar, q = 0) => Math.round((.629 + 2 * bar + .25 * q - START) * 240), snap = (v, g = 30) => Math.round(v / g) * g, fl = (v, g = 30) => Math.floor(v / g) * g, cl = (v, g = 30) => Math.ceil(v / g) * g;
 const ID = { cube: 12, ship: 13, ball: 47, ufo: 111, wave: 660, robot: 745, spider: 1331, swing: 1933, normal: 10, flip: 11, mini: 101, big: 99, dual: 286, single: 287, '0.5': 200, '1': 201, '2': 202, '3': 203, '4': 1334 };
 class B {
   constructor() { this.o = []; this.W = new World(); this.s = init(); this.h = 0; this.e = 0; this.tg = []; this.p = []; this.secs = []; this.bl = new Set(); this.dead = 0; this.fr = [] }
@@ -35,7 +36,8 @@ class B {
     const e = this.add(i, this.X(k) + d.w * sc / 2 + R + (o.dx || 0), yy, sp ? { s: sc } : undefined); this.fr.push({ e, h: o.h || (ph || sp ? 45 : 60), free: !!GD.FLY[this.s.mode] ? 0 : 1, off: o.nf, F: this.s.fl, C: this.s.ce }); return e;
   }
   // several portals right behind each other on one height, so one frame covers them all
-  multi(kinds, k, y, o) { let yy = y; for (const n of kinds) { const kk = Math.max(k, this.s.k + 2), e = this.portal(n, kk, yy, Object.assign({ h: 60 }, o)); if (yy === undefined) yy = e.y; this.chk(n, kk) } return this }
+  // o.tw: the same portals once more, shifted up or down, where players can come in too high or too low
+  multi(kinds, k, y, o) { let yy = y; for (const n of kinds) { const kk = Math.max(k, this.s.k + 2), e = this.portal(n, kk, yy, Object.assign({ h: 60 }, o)); if (yy === undefined) yy = e.y; for (const d of o && o.tw || []) this.add(e.i, e.x, e.y + d, e.s && e.s !== 1 ? { s: e.s } : undefined); this.chk(n, kk) } return this }
   chk(kind, k) { this.to(k + 4); const s = this.s, ok = kind === 'mini' ? s.mini : kind === 'big' ? !s.mini : kind === 'dual' ? s.dual : kind === 'single' ? !s.dual : kind === 'normal' ? s.g > 0 : kind === 'flip' ? s.g < 0 : SPEED[kind] ? s.sp === kind : s.mode === kind; if (!ok) throw new Error('portal missed: ' + kind + ' at y=' + s.y.toFixed(0)) }
   speedAt(sp, k, dy) { return this.portal(sp, k, dy === undefined ? undefined : dy) }
   frames() { // walls above and below every portal, as far as the own path allows it
@@ -116,4 +118,4 @@ class B {
   // cube / robot parts: spikes on the ground wherever the path runs above it
   ground(k0, k1, o) { return this.edge(k0, k1, Object.assign({ F: 0, hi: false, kind: 8, need: 34 }, o)) }
 }
-module.exports = { B, T, ID, snap, fl, cl, GD };
+module.exports = { B, T, START, ID, snap, fl, cl, GD };
