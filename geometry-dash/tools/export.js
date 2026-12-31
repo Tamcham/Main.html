@@ -5,7 +5,7 @@ const num = v => String(+(+v).toFixed(3)), enc = o => Object.entries(o).map(([k,
 const obj = o => { const t = T[o.i].t, e = { 1: o.i, 2: num(o.x), 3: num(o.y) }; if (o.fx) e[4] = 1; if (o.fy) e[5] = 1; if (o.r) e[6] = num(o.r); e[20] = t === 'solid' || t === 'slope' ? 1 : t === 'haz' || t === 'saw' ? 2 : 3; if (o.s && o.s !== 1) { e[128] = num(o.s); e[129] = num(o.s) } return enc(e) };
 // ---- bot run: gives the end position, the background changes and the StartPos states
 const W = new GD.World(L.objs), snaps = [], s0 = GD.init(); { let q = 0, h = 0; snaps[0] = [clone(s0), 0]; while (s0.k < L.end) { let e = 0; while (q < L.toggles.length && L.toggles[q] <= s0.k) { h ^= 1; e = h; q++ } if (!step(W, s0, h, e)) throw new Error('bot dies at ' + s0.x); snaps[s0.k] = [clone(s0), h] } }
-const BG = [['Start', 43, 15, 20], ['Tunnel', 84, 16, 26], ['Silence', 14, 10, 12], ['DROP 1 Wave', 141, 11, 23], ['Break Robot', 42, 38, 40], ['Build Cube', 84, 16, 26], ['DROP 2 Wave', 141, 11, 23], ['Dual Wave', 168, 21, 34]], bg = BG.slice(1).map(([n, r, g, b]) => { const z = L.secs.find(s => s.name === n); return enc({ 1: 899, 2: num(z.x0), 3: 435, 20: 4, 7: r, 8: g, 9: b, 10: /DROP/.test(n) ? 0 : .5, 23: 1000, 35: 1, 36: 1 }) });
+const BG = [['DROP 1 Wave', 141, 11, 23], ['Break Robot', 42, 38, 40], ['Build Cube', 84, 16, 26], ['DROP 2 Wave', 141, 11, 23], ['Dual Wave', 168, 21, 34]], bg = BG.slice(1).map(([n, r, g, b]) => { const z = L.secs.find(s => s.name === n); return enc({ 1: 899, 2: num(z.x0), 3: 435, 20: 4, 7: r, 8: g, 9: b, 10: /DROP/.test(n) ? 0 : .5, 23: 1000, 35: 1, 36: 1 }) });
 const end = enc({ 1: 3600, 2: num(s0.x), 3: 75, 20: 4, 36: 1, 487: 1 });
 // ---- StartPos: starts without speed, so every one is checked: is there still a way through the next 2.5 s?
 const alive = st => { let cur = [[st, 0]]; for (let k = 0; k < 600 && cur.length; k += 6) { const nx = new Map(); for (const [s, h] of cur) for (const a of [0, 1]) { const c = clone(s); let e = a && !h ? 1 : 0, ok = true; for (let j = 0; j < 6 && ok; j++) { ok = step(W, c, a, e); e = 0 } if (ok) { const K = `${c.mode}${c.g}${c.mini}${c.sp}${a}${c.gr}|${Math.round(c.y / 5)}|${Math.round(c.v)}|${c.dash}`; if (!nx.has(K)) nx.set(K, [c, a]) } } cur = [...nx.values()].slice(0, 700) } const n = snaps[Math.min(L.end, st.k + 600)][0]; return st.k + 600 > L.end ? cur.length || 1 : cur.filter(([s]) => s.mode === n.mode && s.sp === n.sp).length };
@@ -28,6 +28,6 @@ function write(name, list, desc) {
   if (!ok) process.exitCode = 1;
 }
 write(NAME, base, 'Gristle - Layout. Song: Lost (XVA Remix), NONG auf 945695. Unverifiziert.'); write(NAME + ' SP', [...base, ...sps], 'Uebungskopie von Gristle mit StartPos an jedem Part.');
-// node tools/export.js --at "Silence" "Gristle DROP": one more copy with a single StartPos at that part
+// node tools/export.js --at "Build Cube" "Gristle DROP 2": one more copy with a single StartPos at that part
 const at = process.argv.indexOf('--at'); if (at > 0) { const n = process.argv[at + 1], j = L.secs.filter(z => z.sp).findIndex(z => z.name === n); if (j < 0) throw new Error('no StartPos for ' + n); write(process.argv[at + 2] || NAME + ' ' + n, [...base, sps[j]], 'Startet direkt bei ' + n + '.') }
 console.log('StartPos', L.secs.filter(z => z.sp).map(z => `${z.name}(${z.sp[2]})`).join(' '), bad.length ? '| NONE for ' + bad.join(', ') : '');

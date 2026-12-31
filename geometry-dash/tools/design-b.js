@@ -3,7 +3,7 @@ const { T, snap, fl, cl, GD } = require('./builder.js'), { hop } = require('./pa
 module.exports.mid = function (b) {
   let k0, r;
   // ---------------------------------------------------------------- 6 robot 2x: short hops under low ceilings, long ones over walls
-  b.sec('Break Robot', 'robot'); b.multi([...(b.s.g < 0 ? ['normal'] : []), 'robot', '2'], Math.max(b.s.k + 2, T(22, 0) - 20), undefined, { tw: [60] }); k0 = b.s.k;
+  b.sec('Break Robot', 'robot'); b.multi([...(b.s.g < 0 ? ['normal'] : []), 'robot', '2'], Math.max(b.s.k + 2, T(22, 0) - 20), undefined, { tw: [60, -60, -110] }); k0 = b.s.k;
   const rob = (k, hold, H, kn, o) => hop(b, k, H, kn, Object.assign({ hold }, o));
   b.to(T(22, 1)); let x = b.s.x; r = rob(T(22, 1), 20, 0, T(22, 3)); b.sp(snap((x + r.x) / 2, 15), 0); b.fill(fl(x) - 30, 150, fl(x) + 120, 330); b.sps(fl(x) - 15, 5, 150, 'down', 39);
   r = rob(T(22, 3), 62, 90, T(22, 6), { thick: 90, post: 0 }); r = rob(T(22, 6), 22, 90, T(23, 0), { thick: 90, post: 4 }); b.sps(r.x0 - 45, 1, 0, 'up'); b.sps(r.x0 - 75, 1, 0, 'up');

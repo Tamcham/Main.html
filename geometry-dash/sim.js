@@ -1,11 +1,11 @@
 // The playable simulator: fixed 240 Hz physics from gdcore.js, inputs are applied at the tick in which they really happened.
 {
-const $ = id => document.getElementById(id), stage = $('stage'), cv = $('game'), c = cv.getContext('2d'), KEY = 'gristle-2', calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const MODE = { cube: 'Cube', ship: 'Ship', ball: 'Ball', ufo: 'UFO', wave: 'Wave', robot: 'Robot', spider: 'Spider', swing: 'Swing' }, CHOKE = ['Tunnel', 'DROP 1 Wave', 'DROP 2 Wave', 'Dual Wave', 'Last Ship', 'Final Wave'];
+const $ = id => document.getElementById(id), stage = $('stage'), cv = $('game'), c = cv.getContext('2d'), KEY = 'gristle-3', calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const MODE = { cube: 'Cube', ship: 'Ship', ball: 'Ball', ufo: 'UFO', wave: 'Wave', robot: 'Robot', spider: 'Spider', swing: 'Swing' }, CHOKE = ['DROP 1 Wave', 'DROP 2 Wave', 'Dual Wave', 'Last Ship', 'Final Wave'];
 const PAL = { intro: ['#2b0f14', '#140709'], drop: ['#8d0b17', '#3a050a'], calm: ['#2a2628', '#121011'], build: ['#54101a', '#22070b'], bone: ['#a01522', '#250306'] };
-const palOf = n => /DROP|Drop|Flip/.test(n) ? 'drop' : /Break|Swing|Silence/.test(n) ? 'calm' : /Build|Mini Ship|Tunnel/.test(n) ? 'build' : /Dual|Final|Last|Mini Wave|End/.test(n) ? 'bone' : 'intro';
+const palOf = n => /DROP|Drop|Flip/.test(n) ? 'drop' : /Break|Swing/.test(n) ? 'calm' : /Build|Mini Ship/.test(n) ? 'build' : /Dual|Final|Last|Mini Wave|End/.test(n) ? 'bone' : 'intro';
 let L, W, cells, snaps = [], path = [], save = { att: 0, best: 0, pbest: 0, prac: 0, d: {}, part: {}, shift: 0, vol: .8, on: true };
-try { const o = JSON.parse(localStorage.getItem('gristle-1') || '{}'); for (const k of ['shift', 'vol', 'on']) if (o[k] !== undefined) save[k] = o[k]; save = Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')) } catch (e) {} // settings outlive a new layout, records do not
+try { for (const old of ['gristle-1', 'gristle-2']) { const o = JSON.parse(localStorage.getItem(old) || '{}'); for (const k of ['shift', 'vol', 'on']) if (o[k] !== undefined) save[k] = o[k] } save = Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')) } catch (e) {} // settings outlive a new layout, records do not
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)) } catch (e) {} };
 // ---------------------------------------------------------------- game state
 let G = null, sec = 0, speed = 1, opt = { hit: false, line: false, noclip: false }, down = 0, last = 0, ev = [], bg = [43, 15, 20, 20, 7, 9];
@@ -15,7 +15,7 @@ function boot(level) {
   L = level; W = new GD.World(L.objs); cells = GFX.prep(L.objs); const s = GD.init(); let q = 0, h = 0; snaps[0] = [GD.clone(s), 0];
   while (s.k < L.end) { let e = 0; while (q < L.toggles.length && L.toggles[q] <= s.k) { h ^= 1; e = h; q++ } GD.step(W, s, h, e); if (s.k % 2 === 0) path.push([s.x, s.y, h, s.mode, s.dual ? s.dual.y : null]); snaps[s.k] = [GD.clone(s), h] }
   L.secs.forEach((z, i) => { let k = z.k0; if (i) while (k < L.end && (snaps[k][0].mode !== z.tag || snaps[k][1])) k++; z.start = k }); // right behind the portal, never in the middle of a hold
-  for (const id of ['play', 'prac', 'bot']) $(id).disabled = false; parts(); stats(); map(); menu('Gristle', 'Layout ohne Deko, 1:14. Ziel: Medium bis Hard Demon');
+  for (const id of ['play', 'prac', 'bot']) $(id).disabled = false; parts(); stats(); map(); menu('Gristle', 'Layout ohne Deko, 1:07. Ziel: Medium bis Hard Demon');
   const idle = window.requestIdleCallback || (f => setTimeout(f, 300)); SONG.saved().then(f => { if (f) SONG.file(f, false).then(named).catch(() => {}); idle(() => SONG.prep()) });
 }
 function begin(kind, from) {

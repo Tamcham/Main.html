@@ -1,7 +1,7 @@
 // Second pass after build.js: click parts that are too forgiving get spikes on existing surfaces, placed so that only
 // clicks outside the wanted window run into them. The own path keeps at least `clear` units of distance.
 const GD = require('../gdcore.js'), fs = require('fs'), path = require('path'), F = path.join(__dirname, '..', 'level.json'), L = JSON.parse(fs.readFileSync(F)), { clone, step, T } = GD; let W = new GD.World(L.objs); const tg = L.toggles;
-const WANT = { 'Start': 10, 'Break Robot': 9, 'Build Cube': 7.5, 'Drop 2 Cube': 7, 'Drop 2 Ball': 6.5, 'Drop 2 Spider': 6.5 };
+const WANT = { 'Break Robot': 9, 'Build Cube': 7.5, 'Drop 2 Cube': 7, 'Drop 2 Ball': 6.5, 'Drop 2 Spider': 6.5 };
 const snaps = [], s0 = GD.init(); { let q = 0, h = 0; snaps[0] = [clone(s0), 0]; while (s0.k < L.end) { let e = 0; while (q < tg.length && tg[q] <= s0.k) { h ^= 1; e = h; q++ } if (!step(W, s0, h, e)) { console.log('dead', s0.k / 240, s0.why); process.exit(1) } snaps[s0.k] = [clone(s0), h] } }
 const sim = (i, d, hor, cb) => { const t = tg[i], b = Math.max(i ? tg[i - 1] + 1 : 0, t - 60); if (t + d <= b) return false; const s = clone(snaps[b][0]); let h = snaps[b][1], l = [t + d, ...tg.slice(i + 1, i + 14)], q = 0; if (l.length > 1) l[1] += d; for (let j = 2; j < l.length; j++) if (l[j] <= l[j - 1] + 1) return false; while (s.k < hor) { let e = 0; while (q < l.length && l[q] <= s.k) { h ^= 1; e = h; q++ } if (!step(W, s, h, e)) return false; if (cb) cb(s) } return true };
 const win = (i, hor) => { let lo = 0, hi = 0; while (lo > -44 && sim(i, lo - 2, hor)) lo -= 2; while (hi < 44 && sim(i, hi + 2, hor)) hi += 2; return [lo, hi] };
