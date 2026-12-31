@@ -28,4 +28,6 @@ function write(name, list, desc) {
   if (!ok) process.exitCode = 1;
 }
 write(NAME, base, 'Gristle - Layout. Song: Lost (XVA Remix), NONG auf 945695. Unverifiziert.'); write(NAME + ' SP', [...base, ...sps], 'Uebungskopie von Gristle mit StartPos an jedem Part.');
+// node tools/export.js --at "Silence" "Gristle DROP": one more copy with a single StartPos at that part
+const at = process.argv.indexOf('--at'); if (at > 0) { const n = process.argv[at + 1], j = L.secs.filter(z => z.sp).findIndex(z => z.name === n); if (j < 0) throw new Error('no StartPos for ' + n); write(process.argv[at + 2] || NAME + ' ' + n, [...base, sps[j]], 'Startet direkt bei ' + n + '.') }
 console.log('StartPos', L.secs.filter(z => z.sp).map(z => `${z.name}(${z.sp[2]})`).join(' '), bad.length ? '| NONE for ' + bad.join(', ') : '');

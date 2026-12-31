@@ -14,6 +14,7 @@ node tools/tighten.js          # spikes against sloppy clicks in cube, robot, ba
 node tools/analyze.js 80 --write   # timing windows, simulated players, places where they die
 node tools/leaks.js            # can any portal be missed?
 node tools/export.js           # level.json -> .gmd and .gdlvl, read back and replayed
+node tools/export.js --at "Silence" "Gristle DROP"   # one more copy that starts at that part
 node tools/shot.js out.png 24500 26000   # picture of a stretch with the bot path
 ```
 
