@@ -1,4 +1,4 @@
-// level.json -> export/Gristle.gmd (clean, unverified) and export/Gristle_SP.gmd (StartPos at every part)
+// level.json -> export/Gristle (clean, unverified) and export/Gristle_SP (StartPos at every part), each as .gmd and .gdlvl
 // The written files are read back, turned into objects again and replayed in the physics core.
 const GD = require('../gdcore.js'), fs = require('fs'), path = require('path'), zlib = require('zlib'), R = path.join(__dirname, '..'), L = JSON.parse(fs.readFileSync(R + '/level.json')), { T, clone, step } = GD, NAME = 'Gristle', SONG = 945695;
 const num = v => String(+(+v).toFixed(3)), enc = o => Object.entries(o).map(([k, v]) => k + ',' + v).join(',');
@@ -20,9 +20,11 @@ const b64 = b => Buffer.from(b).toString('base64').replace(/\+/g, '-').replace(/
 function write(name, list, desc) {
   const str = head + ';' + list.join(';') + ';', f = `${R}/export/${name.replace(/ /g, '_')}.gmd`; fs.mkdirSync(R + '/export', { recursive: true });
   fs.writeFileSync(f, `<?xml version="1.0"?><plist version="1.0" gjver="2.0"><dict><k>kCEK</k><i>4</i><k>k2</k><s>${name}</s><k>k4</k><s>${b64(zlib.gzipSync(str))}</s><k>k3</k><s>${b64(desc)}</s><k>k101</k><s>0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0</s><k>k11</k><i>0</i><k>k13</k><t /><k>k23</k><i>3</i><k>k21</k><i>2</i><k>k16</k><i>1</i><k>k17</k><i>22</i><k>k80</k><i>0</i><k>k83</k><i>0</i><k>k27</k><i>0</i><k>k45</k><i>${SONG}</i><k>k104</k><s>${SONG}</s><k>k50</k><i>51</i><k>k47</k><t /><k>k48</k><i>${list.length}</i><k>kI1</k><r>0</r><k>kI2</k><r>150</r><k>kI3</k><r>1</r><k>kI6</k><d /></dict></plist>`);
-  // read back
-  const x = fs.readFileSync(f, 'utf8'), k4 = x.match(/<k>k4<\/k><s>([^<]+)/)[1], raw = zlib.gunzipSync(Buffer.from(k4.replace(/-/g, '+').replace(/_/g, '/'), 'base64')).toString(), os = raw.split(';').slice(1).filter(Boolean).map(l => { const p = l.split(','), o = {}; for (let i = 0; i < p.length; i += 2) o[p[i]] = p[i + 1]; return o }), back = os.filter(o => T[o[1]]).map(o => ({ i: +o[1], x: +o[2], y: +o[3], fx: +o[4] || 0, fy: +o[5] || 0, r: +o[6] || 0, s: +o[128] || 1 })), s = GD.init(), ok = GD.replay(new GD.World(back), s, L.toggles, L.end);
-  console.log(path.basename(f), (fs.statSync(f).size / 1024).toFixed(0) + ' KB', os.length, 'objects,', back.length, 'gameplay, StartPos', os.filter(o => o[1] === '31').length, ', verified flag', /<k>k14<\/k>/.test(x) ? 'SET' : 'none', ', replay', ok && back.length === L.objs.length ? 'OK' : 'FAILED at ' + s.x);
+  // .gdlvl = the same plist, gzipped and base64url coded once more. The read back goes through this file
+  const g = f.replace(/\.gmd$/, '.gdlvl'); fs.writeFileSync(g, b64(zlib.gzipSync(fs.readFileSync(f))));
+  const x = zlib.gunzipSync(Buffer.from(fs.readFileSync(g, 'utf8').replace(/-/g, '+').replace(/_/g, '/'), 'base64')).toString(); if (x !== fs.readFileSync(f, 'utf8')) throw new Error('.gdlvl and .gmd differ');
+  const k4 = x.match(/<k>k4<\/k><s>([^<]+)/)[1], raw = zlib.gunzipSync(Buffer.from(k4.replace(/-/g, '+').replace(/_/g, '/'), 'base64')).toString(), os = raw.split(';').slice(1).filter(Boolean).map(l => { const p = l.split(','), o = {}; for (let i = 0; i < p.length; i += 2) o[p[i]] = p[i + 1]; return o }), back = os.filter(o => T[o[1]]).map(o => ({ i: +o[1], x: +o[2], y: +o[3], fx: +o[4] || 0, fy: +o[5] || 0, r: +o[6] || 0, s: +o[128] || 1 })), s = GD.init(), ok = GD.replay(new GD.World(back), s, L.toggles, L.end);
+  console.log(path.basename(f), '+ .gdlvl', (fs.statSync(f).size / 1024).toFixed(0) + ' KB', os.length, 'objects,', back.length, 'gameplay, StartPos', os.filter(o => o[1] === '31').length, ', verified flag', /<k>k14<\/k>/.test(x) ? 'SET' : 'none', ', replay', ok && back.length === L.objs.length ? 'OK' : 'FAILED at ' + s.x);
   if (!ok) process.exitCode = 1;
 }
 write(NAME, base, 'Gristle - Layout. Song: Lost (XVA Remix), NONG auf 945695. Unverifiziert.'); write(NAME + ' SP', [...base, ...sps], 'Uebungskopie von Gristle mit StartPos an jedem Part.');
