@@ -24,10 +24,10 @@ function roll(b, list, kEnd, o = {}) {
 function legs(b, k0, n, o = {}) {
   const m = b.s.mini ? 2 : 1, x0 = cl(b.X(k0)), f = b.peek(k0 + 60), p = f.find(q => q.x >= x0), down = f[f.length - 1].y <= f[0].y, ph = o.ph || 0; // the player joins the first leg from the way it is moving right now
   const y0 = o.y0 !== undefined ? o.y0 : down ? fl(p.y - ph) + ph : cl(p.y - ph) + ph, P = [[x0, y0]]; let d = down ? 1 : -1; for (const c of n) { const [x, y] = P[P.length - 1]; P.push([x + 30 * c, y + d * 30 * c * m]); d = -d }
-  if (P.slice(1).some(p => p[1] < b.s.fl + (o.lim || 25) || p[1] > b.s.ce - (o.lim || 25))) throw new Error('legs leave the field: ' + P.map(q => q.join('/')).join(' ')); if (process.env.V) console.log('legs', P.map(q => q.join('/') + '@' + (((b.s.k + (q[0] - b.s.x) / GD.SPEED[b.s.sp] * 240) / 240 + START - .629) / .25 % 8).toFixed(1)).join(' ')); return P;
+  if (P.slice(1).some(p => p[1] < b.s.fl + (o.lim || 25) || p[1] > b.s.ce - (o.lim || 25))) throw new Error('legs leave the field: ' + P.map(q => q.join('/')).join(' ')); if (process.env.V) console.log('legs', P.map(q => q.join('/') + '@' + (((b.s.k + (q[0] - b.s.x) / GD.SPEED[b.s.sp] * 240) / 240 + START - .692) / .25 % 8).toFixed(1)).join(' ')); return P;
 }
-// ---- how hard the song hits on every sixteenth (slot 0 = 0.629 s), measured from the song file: kick, bass, snare and hats, each 0-9
-const RAW = require('./accents.json'), ACC = [...RAW.K].map((k, i) => +k + .45 * RAW.B[i] + .8 * RAW.S[i] + .35 * RAW.H[i]), slot = k => (k / 240 + START - .629) / .125, tick = q => Math.round((q * .125 + .629 - START) * 240);
+// ---- how hard the song hits on every sixteenth (slot 0 = 0.692 s), measured from the song file: kick, bass, snare and hats, each 0-9
+const RAW = require('./accents.json'), ACC = [...RAW.K].map((k, i) => +k + .45 * RAW.B[i] + .8 * RAW.S[i] + .35 * RAW.H[i]), slot = k => (k / 240 + START - .692) / .125, tick = q => Math.round((q * .125 + .692 - START) * 240);
 const loud = q => ACC[q] > 8.4, strong = q => ACC[q] > 8.4 && ACC[q] >= (ACC[q - 1] || 0) && ACC[q] >= (ACC[q + 1] || 0), stat = [];
 const met = (i, q) => i === q || Math.abs(i - q) === 1 && loud(q); // a hit that rings into the next sixteenth counts for both
 const near = (P, k) => { const j = P.q.findIndex(q => q >= Math.round(slot(k))); return j < 0 ? P.length - 1 : j }; // index of the first turn at or after tick k
@@ -37,20 +37,35 @@ const feel = q => loud(q) ? 1.1 + ACC[q] / 40 : (ACC[q] - 8.4) / 9 + [.45, -.45,
 // null = the player is already flying and the first turn is searched too. zones = [[tick of the last turn, allowed leg lengths in
 // sixteenths, extra score for every turn], ...]. o.end: 1 / -1 = the last leg goes up / down, o.room: height it leaves for the next part.
 // A search over all lines keeps the one that hits the most accents, misses no strong one and does not repeat itself
-function song(b, t0, zones, o = {}) {
+// the last turn may move by a sixteenth where the height of the start does not allow the wanted end
+function song(b, t0, zones, o = {}) { let e; for (const d of [0, 1, -1, 2, -2]) try { return line(b, t0, zones.map((z, i) => i === zones.length - 1 ? [z[0] + d * 30, ...z.slice(1)] : z), o) } catch (x) { e = e || x } throw e }
+function line(b, t0, zones, o) {
   const m = b.s.mini ? 2 : 1, lim = o.lim || 40, w = GD.SPEED[b.s.sp] / 8 * m, F = b.s.fl, C = b.s.ce, ends = zones.map(z => Math.round(slot(z[0]))), Q = ends[ends.length - 1], q1 = Math.ceil(slot(b.s.k) + (o.lead || .4)), done = []; let beam = [];
   const first = (q, y, d, s) => beam.push({ q, y, d, s, u: [], l: [y], a: q, ya: y, da: d });
-  if (t0 !== null) first(Math.round(slot(t0)), b.peek(tick(Math.round(slot(t0)))).pop().y, b.s.y < (F + C) / 2 ? 1 : -1, 0);
-  else { const f = b.peek(b.s.k + 170), d = f[f.length - 1].y > f[0].y ? -1 : 1; let pen = 0; for (let q = q1; q < q1 + 6; q++) { const p = f.find(v => v.k === tick(q)); if (!p || p.y < F + lim || p.y > C - lim) break; if (!o.ok || o.ok(p.y, d)) first(q, p.y, d, feel(q) - pen); if (strong(q)) pen += 1.8 } if (!beam.length) throw new Error('song: no first turn inside the field, y=' + b.s.y.toFixed(0) + ' d=' + d) }
+  // o.off: the first click comes this part of a sixteenth earlier, which moves all heights
+  if (t0 !== null) { const q = Math.round(slot(t0)), d = b.s.y < (F + C) / 2 ? 1 : -1; first(q, b.peek(tick(q)).pop().y + d * (o.off || 0) * w, d, 0) }
+  else { const f = b.peek(b.s.k + 170), d = f[f.length - 1].y > f[0].y ? -1 : 1; let pen = 0; for (let q = q1; q < q1 + 6; q++) { const p = f.find(v => v.k === tick(q)); if (!p || p.y < F + (o.flim || lim) || p.y > C - (o.flim || lim)) break; if (!o.ok || o.ok(p.y, d)) first(q, p.y, d, feel(q) - pen); if (strong(q)) pen += 1.8 } if (!beam.length) throw new Error('song: no first turn inside the field, y=' + b.s.y.toFixed(0) + ' d=' + d) }
   while (beam.length) {
     const nx = []; for (const p of beam) { let z = 0; while (p.q >= ends[z]) z++; for (const u of p.u.length ? zones[z][1] : o.first || zones[z][1]) {
       const q = p.q + u; if (q > Q) continue; const y = p.y + p.d * u * w; if (y < F + lim || y > C - lim) continue; if (q === Q && (o.end && o.end !== p.d || (p.d < 0 ? y - F : C - y) < (o.room === undefined ? 95 : o.room))) continue;
       let s = p.s + feel(q) + (zones[z][2] || 0); for (let i = p.q + 1; i < q; i++) if (strong(i) && !met(i, p.q) && !met(i, q)) s -= 1.8; const v = p.u.concat(u), l = p.l.concat(y), n = v.length;
-      if (l.length > 2 && Math.abs(y - l[l.length - 3]) < 5) s -= .3; if (n > 7) { const t = v.slice(-4).join(), h = v.slice(0, -4).join(); if (h.includes(t)) s -= .7 } if (n > 4 && v[n - 1] === v[n - 2] && v[n - 2] === v[n - 3] && v[n - 3] === v[n - 4]) s -= .6 + (v[n - 5] === v[n - 1] ? .6 : 0);
+      if (l.length > 2 && Math.abs(y - l[l.length - 3]) < 5) s -= .3; for (const c of [3, 4, 5]) if (n > c * 2 - 1 && v.slice(0, -c).join().includes(v.slice(-c).join())) s -= (o.rep || 1) * .35 * (c - 1); if (n > 2 && v[n - 1] === v[n - 2] && v[n - 2] === v[n - 3]) s -= (o.rep || 1) * (v[n - 4] === v[n - 1] ? 1.6 : .5);
       (q === Q ? done : nx).push({ q, y, d: -p.d, s, u: v, l, a: p.a, ya: p.ya, da: p.da }) } }
     beam = nx.sort((a, b) => b.s / (b.q - b.a) - a.s / (a.q - a.a)); const seen = {}; beam = beam.filter(p => { const k = p.q + '|' + p.y.toFixed(0) + '|' + p.d; return (seen[k] = (seen[k] || 0) + 1) <= 12 }).slice(0, 2500) }
   if (!done.length) throw new Error('song: no line from slot ' + q1 + ' to ' + Q); const B = done.sort((a, b) => b.s - a.s)[0], qs = [B.a]; for (const u of B.u) qs.push(qs[qs.length - 1] + u);
-  const P = qs.map((q, i) => [b.X(tick(q)), B.l[i]]), on = new Set(qs); P.q = qs; let hit = 0, all = 0; for (let i = B.a; i <= Q; i++) if (strong(i)) { all++; if ([i - 1, i, i + 1].some(q => on.has(q) && met(i, q))) hit++ } stat.push([hit, all]); console.log(`${b.secs[b.secs.length - 1].name}: ${hit} of ${all} strong beats, legs ${B.u.join(' ')}`); return P;
+  const P = qs.map((q, i) => [b.X(tick(q)), B.l[i]]), on = new Set(qs); P.q = qs.slice(); if (t0 !== null && o.off) { P.q[0] -= o.off; P[0] = [b.X(tick(P.q[0])), P[0][1] - B.da * o.off * w] } let hit = 0, all = 0; for (let i = B.a; i <= Q; i++) if (strong(i)) { all++; if ([i - 1, i, i + 1].some(q => on.has(q) && met(i, q))) hit++ } stat.push([hit, all]); console.log(`${b.secs[b.secs.length - 1].name}: ${hit} of ${all} strong beats, legs ${B.u.join(' ')}`); return P;
+}
+// part of a line, keeps the times of the turns
+const cut = (P, i, j) => { const R = P.slice(i, j); R.q = P.q.slice(i, j); return R };
+// ufo / swing: taps only on beats. pts = way points [[slot, height], ...], step = distance of the possible clicks in sixteenths.
+// Every way through is tried, the one that stays closest to the way points and taps on the loudest beats wins
+function beatfly(b, pts, step, o = {}) {
+  const q0 = pts[0][0], q1 = pts[pts.length - 1][0], want = q => { let i = 0; while (i < pts.length - 2 && pts[i + 1][0] <= q) i++; const [a, ya] = pts[i], [c, yc] = pts[i + 1], u = Math.max(0, Math.min(1, (q - a) / (c - a))); return ya + (yc - ya) * u * u * (3 - 2 * u) };
+  b.to(tick(q0) - 1); let beam = [{ s: GD.clone(b.s), c: 0, t: [] }]; for (let q = q0; q < q1; q += step) { const nx = [], kE = tick(Math.min(q1, q + step)) - (q + step >= q1 ? 0 : 1); for (const p of beam) for (const tap of [0, 1]) {
+    const s = GD.clone(p.s), k = tick(q); let c = p.c + (tap ? (o.tap || 0) - feel(q) * (o.like || 4) : 0), ok = true; if (tap && p.t.length > 2 && p.t[p.t.length - 1] - p.t[p.t.length - 2] === q - p.t[p.t.length - 1] && p.t[p.t.length - 2] - p.t[p.t.length - 3] === q - p.t[p.t.length - 1]) c += o.rep || 0;
+    while (s.k < kE && ok) { const h = tap && s.k >= k && s.k < k + 10 ? 1 : 0; ok = GD.step(b.W, s, h, h && s.k === k ? 1 : 0); if (s.k % 6 === 0) { const d = s.y - want(slot(s.k)); c += d * d / 220 + (s.y < s.fl + 26 || s.y > s.ce - 26 ? 6 : 0) } } if (ok) nx.push({ s, c, t: tap ? p.t.concat(q) : p.t }) }
+    nx.sort((x, y) => x.c - y.c); const seen = new Set(); beam = nx.filter(p => { const k = Math.round(p.s.y / 2) + '|' + Math.round(p.s.v * 4) + '|' + p.s.g; if (seen.has(k)) return false; seen.add(k); return true }).slice(0, 1500) }
+  const B = beam.sort((x, y) => x.c - y.c)[0]; if (!B) throw new Error('beatfly: no way'); for (const q of B.t) b.tap(tick(q), 10); b.to(tick(q1)); console.log(`${b.secs[b.secs.length - 1].name}: taps ${B.t.map((q, i) => i ? q - B.t[i - 1] : q).join(' ')}`); return B.t;
 }
 // flies the line: every turn is a click exactly on its tick
 function ride(b, P, o = {}) { for (let j = 0; j < P.length - 1; j++) { const up = P[j + 1][1] > P[j][1], want = up === b.s.g > 0 ? 1 : 0; b.to(tick(P.q[j])); if (b.h !== want) b.flip(tick(P.q[j])) } if (o.end !== false) { const e = tick(P.q[P.length - 1]); b.to(e - (o.early || 0)) } }
@@ -81,7 +96,7 @@ function fang(b, x, y, up, c, n) {
   for (let sx = x - 30 * n; sx < x + 30 * n - 1; sx += 30) if (up) for (let yy = t - 60 * n - 30; yy > F - 29; yy -= 30) b.blk(sx + 15, yy + 15); else for (let yy = t + 60 * n; yy < C - 1; yy += 30) b.blk(sx + 15, yy + 15);
 }
 // set pieces for a stretch of wave: style(j) = ['dia', c, n] | ['fang', c, n] | ['saw', c, size] | 0 for the turn j
-function props(b, P, style) { for (let j = 1; j < P.length - 1; j++) { const [x, y] = P[j], up = P[j - 1][1] < y, s = style(j, up); if (!s) continue; if (s[0] === 'dia') dia(b, x, y, up, s[1], Math.max(1, Math.min(s[2], Math.abs(P[j][0] - P[j - 1][0]) / 30, Math.abs(P[j + 1][0] - x) / 30))); else if (s[0] === 'fang') fang(b, x, y, up, s[1], s[2]); else b.saw(x, y + (up ? -1 : 1) * (s[1] + { l: 32.3, m: 21.6, s: 11.8 }[s[2]] * 1.2), s[2]) } }
+function props(b, P, style) { for (let j = 1; j < P.length - 1; j++) { const [x, y] = P[j], up = P[j - 1][1] < y, s = style(j, up); if (!s) continue; if (s[0] === 'dia') dia(b, x, y, up, s[1], Math.max(1, Math.floor(Math.min(s[2], Math.abs(P[j][0] - P[j - 1][0]) / 30, Math.abs(P[j + 1][0] - x) / 30)))); else if (s[0] === 'fang') fang(b, x, y, up, s[1], s[2]); else b.saw(x, y + (up ? -1 : 1) * (s[1] + { l: 32.3, m: 21.6, s: 11.8 }[s[2]] * 1.2), s[2]) } }
 // spider run: [[click tick, height of the surface it jumps to], ...]
 function spider(b, list, kEnd, o = {}) {
   const F = b.s.fl, C = b.s.ce, k0 = b.s.k, used = []; for (let i = 0; i < list.length; i++) {
@@ -95,4 +110,4 @@ function spider(b, list, kEnd, o = {}) {
 const band = (b, x0, x1, P = []) => { for (let x = x0 + 15; x < x1; x += 30) for (const [y, d] of [[b.s.fl, 'up'], [b.s.ce, 'down']]) if (!P.some(p => Math.abs(p[0] - x) < 35 && Math.abs(p[1] - y) < 40)) b.sp(x, y, d, 39) };
 // gravity portal right on a turn of the wave: the turn happens by itself, from there on the controls are upside down
 function flipAt(b, x, y, kind) { const i = ID[kind], g = b.s.g; for (const d of [-30, 30]) b.add(i, x + GD.T[i].w / 2 + GD.half(b.s), y + d); while (b.s.g === g) b.to(b.s.k + 1) }
-module.exports = { dia, fang, props, hop, roll, legs, song, ride, near, slot, tick, strong, stat, teeth, spider, band, flipAt };
+module.exports = { dia, fang, props, hop, roll, legs, song, ride, cut, beatfly, near, slot, tick, strong, stat, teeth, spider, band, flipAt };

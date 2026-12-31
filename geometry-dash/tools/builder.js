@@ -1,7 +1,7 @@
 // Level builder: plays the inputs through the core while the level is being written and places objects around the real path.
 const GD = require('../gdcore.js'), { World, init, clone, step, SPEED } = GD, OB = GD.T;
 // the level enters the song here (seconds); T = tick of a bar / eighth counted in the song
-const START = 34, T = (bar, q = 0) => Math.round((.629 + 2 * bar + .25 * q - START) * 240), snap = (v, g = 30) => Math.round(v / g) * g, fl = (v, g = 30) => Math.floor(v / g) * g, cl = (v, g = 30) => Math.ceil(v / g) * g;
+const START = 34, T = (bar, q = 0) => Math.round((.692 + 2 * bar + .25 * q - START) * 240), snap = (v, g = 30) => Math.round(v / g) * g, fl = (v, g = 30) => Math.floor(v / g) * g, cl = (v, g = 30) => Math.ceil(v / g) * g;
 const ID = { cube: 12, ship: 13, ball: 47, ufo: 111, wave: 660, robot: 745, spider: 1331, swing: 1933, normal: 10, flip: 11, mini: 101, big: 99, dual: 286, single: 287, '0.5': 200, '1': 201, '2': 202, '3': 203, '4': 1334 };
 class B {
   constructor() { this.o = []; this.W = new World(); this.s = init(); this.h = 0; this.e = 0; this.tg = []; this.p = []; this.secs = []; this.bl = new Set(); this.dead = 0; this.fr = [] }
@@ -31,13 +31,14 @@ class B {
   lid(k0, k1, y) { const a = snap(this.at(k0).x) + 15, z = this.at(k1).x; for (let x = a; x < z; x += 30) if (!this.o.some(q => Math.abs(q.x - x) < 29 && q.y > y - 100 && q.y < y + 60)) this.sp(x, y, 'down'); return this }
   // portal whose contact starts at tick k. It sits on the grid so that a frame of blocks can close the way around it (frames())
   portal(kind, k, y, o = {}) {
-    const i = ID[kind], d = OB[i], sp = d.t === 'speed', sc = sp ? 1.25 : 1, R = GD.half(this.s), f = this.peek(k), py = f.length ? f[f.length - 1].y : this.s.y, ph = this.s.mode === 'wave' ? 15 : 0;
+    const i = ID[kind], d = OB[i], sp = d.t === 'speed', sc = o.s || (sp ? 1.25 : 1), R = GD.half(this.s), f = this.peek(k), py = f.length ? f[f.length - 1].y : this.s.y, ph = this.s.mode === 'wave' ? 15 : 0;
     const top = { ball: 145, spider: 160 }[kind] || (d.t === 'mode' && !GD.FLY[kind] ? 1e4 : d.t === 'mode' ? 175 : 1e4); let yy = y === undefined || y === null ? snap(py - ph) + ph : y; while (yy > (o.max || top)) yy -= 30; if (!ph && yy < 45) yy = Math.max(yy, 30);
-    const e = this.add(i, this.X(k) + d.w * sc / 2 + R + (o.dx || 0), yy, sp ? { s: sc } : undefined); this.fr.push({ e, h: o.h || (ph || sp ? 45 : 60), free: !!GD.FLY[this.s.mode] ? 0 : 1, off: o.nf, F: this.s.fl, C: this.s.ce }); return e;
+    const e = this.add(i, this.X(k) + d.w * sc / 2 + R + (o.dx || 0), yy, sc !== 1 ? { s: sc } : undefined); this.fr.push({ e, h: (o.h || (ph || sp ? 45 : 60)) * (sp ? 1 : Math.max(1, sc)), free: !!GD.FLY[this.s.mode] ? 0 : 1, off: o.nf, F: this.s.fl, C: this.s.ce }); return e;
   }
   // several portals right behind each other on one height, so one frame covers them all
   // o.tw: the same portals once more, shifted up or down, where players can come in too high or too low
-  multi(kinds, k, y, o) { let yy = y; for (const n of kinds) { const kk = Math.max(k, this.s.k + 2), e = this.portal(n, kk, yy, Object.assign({ h: 60 }, o)); if (yy === undefined) yy = e.y; for (const d of o && o.tw || []) if (e.y + d > this.s.fl + 20 && e.y + d < this.s.ce - 20) this.add(e.i, e.x, e.y + d, e.s && e.s !== 1 ? { s: e.s } : undefined); this.chk(n, kk) } return this }
+  // mode portals set floor and ceiling by their own height, so for them one big portal in the middle does the job
+  multi(kinds, k, y, o) { let yy = y; if (yy === undefined || yy === null) { const f = this.peek(Math.max(k, this.s.k + 2)), py = f.length ? f[f.length - 1].y : this.s.y, ph = this.s.mode === 'wave' ? 15 : 0; yy = Math.max(snap(py - ph) + ph, 30) } for (const n of kinds) { const kk = Math.max(k, this.s.k + 2), tw = o && o.tw || [], big = tw.length && GD.FLY[n]; if (big) { const lo = Math.max(43, yy + Math.min(0, ...tw)), hi = Math.min(290, yy + Math.max(0, ...tw)), top = { ball: 145, spider: 160 }[n] || 175, c = Math.min(top, Math.round((lo + hi) / 2)), s = Math.ceil((Math.max(hi - c, c - lo) + 43) / 4.3) / 10; this.portal(n, kk, c, Object.assign({ h: 60 }, o, { s: Math.max(1, s) })); this.chk(n, kk); continue } const e = this.portal(n, kk, yy, Object.assign({ h: 60 }, o)); for (const d of tw) if (e.y + d > this.s.fl + 20 && e.y + d < this.s.ce - 20) this.add(e.i, e.x, e.y + d, e.s && e.s !== 1 ? { s: e.s } : undefined); this.chk(n, kk) } return this }
   chk(kind, k) { this.to(k + 4); const s = this.s, ok = kind === 'mini' ? s.mini : kind === 'big' ? !s.mini : kind === 'dual' ? s.dual : kind === 'single' ? !s.dual : kind === 'normal' ? s.g > 0 : kind === 'flip' ? s.g < 0 : SPEED[kind] ? s.sp === kind : s.mode === kind; if (!ok) throw new Error('portal missed: ' + kind + ' at y=' + s.y.toFixed(0)) }
   speedAt(sp, k, dy) { return this.portal(sp, k, dy === undefined ? undefined : dy) }
   frames() { // walls above and below every portal, as far as the own path allows it
@@ -53,14 +54,14 @@ class B {
   // same as portal / speedAt, but runs through it and insists that it was hit
   mode(kind, k, y, o) { if (k < this.s.k) throw new Error('portal in the past: ' + kind + ' ' + (k - this.s.k)); this.portal(kind, k, y, o); this.to(k + 4); const s = this.s, ok = ID[kind] === undefined ? 0 : kind === 'mini' ? s.mini : kind === 'big' ? !s.mini : kind === 'dual' ? s.dual : kind === 'single' ? !s.dual : kind === 'normal' ? s.g > 0 : kind === 'flip' ? s.g < 0 : s.mode === kind; if (!ok) throw new Error('portal missed: ' + kind + ' at y=' + s.y.toFixed(0)); return this }
   speed(sp, k, dy) { this.speedAt(sp, k, dy); this.to(k + 4); if (this.s.sp !== sp) throw new Error('speed missed ' + sp); return this }
-  // ---------------- beam search for ship-like modes: follow [tick, y] way points with few, natural inputs
+  // ---------------- beam search for ship-like modes: follow [tick, y] way points with few, natural inputs. o.wait: ticks without any input, time to react
   fly(pts, o = {}) {
     const k0 = this.s.k, P = [[k0, this.s.y], ...pts], Q = o.q || 6, end = P[P.length - 1][0], want = k => { let i = 0; while (i < P.length - 2 && P[i + 1][0] <= k) i++; const [a, ya] = P[i], [b, yb] = P[i + 1], u = Math.max(0, Math.min(1, (k - a) / (b - a))); return ya + (yb - ya) * (o.lin ? u : u * u * (3 - 2 * u)) };
     const sw = o.sw === undefined ? 1.6 : o.sw, minq = o.min || 3; let beam = [{ s: clone(this.s), h: this.h, n: 9, c: 0, t: null }];
     for (let k = k0; k < end; k += Q) {
       const nx = [];
       for (const b of beam) for (const h of [0, 1]) {
-        if (h !== b.h && b.n < minq) continue; const s = clone(b.s); let ok = true, c = b.c + (h !== b.h ? sw : 0), e = h && !b.h ? 1 : 0;
+        if (h !== b.h && (b.n < minq || k < k0 + (o.wait || 0))) continue; const s = clone(b.s); let ok = true, c = b.c + (h !== b.h ? sw : 0), e = h && !b.h ? 1 : 0;
         for (let j = 0; j < Q && ok && s.k < end; j++) { ok = step(this.W, s, h, e); e = 0 } if (!ok) continue; const d = s.y - want(s.k); c += d * d / 220; nx.push({ s, h, n: h === b.h ? b.n + 1 : 1, c, t: h !== b.h ? { k, p: b.t } : b.t });
       }
       if (!nx.length) throw new Error('fly: no way at x=' + this.X(k).toFixed(0) + ' t=' + (k / 240).toFixed(2)); nx.sort((a, b) => a.c - b.c); const seen = new Set(); beam = [];

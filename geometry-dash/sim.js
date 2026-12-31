@@ -68,7 +68,7 @@ function camera(s, g) { // like the game: player sits left of the middle, fixed 
 function draw(now) {
   const g = G, demo = !g, k = demo ? 0 : g.s.k, s = demo ? snaps[sec ? Math.min(L.end, L.secs[sec].start + 60) : 1560][0] : g.s; if (demo) draw.g = Object.assign(draw.g || {}, { cam: null }); const cam = camera(s, demo ? draw.g : g), z = VH / 320, t = (demo ? s.k : k) / 240 + L.off;
   const want = [...rgb(PAL[palOf(L.secs[secAt(s.k)].name)][0]), ...rgb(PAL[palOf(L.secs[secAt(s.k)].name)][1])]; for (let i = 0; i < 6; i++) bg[i] += (want[i] - bg[i]) * .12;
-  const beat = calm || demo ? 0 : Math.exp(-(((t - .629) % .5 + .5) % .5) * 9) * (t > 35.3 && t < 44.8 || t > 63.8 ? .22 : .07), lit = (i, m) => `rgb(${[0, 1, 2].map(j => Math.min(255, bg[i + j] * (1 + beat) * m) | 0)})`;
+  const beat = calm || demo ? 0 : Math.exp(-(((t - .692) % .5 + .5) % .5) * 9) * (t > 35.3 && t < 44.8 || t > 63.8 ? .22 : .07), lit = (i, m) => `rgb(${[0, 1, 2].map(j => Math.min(255, bg[i + j] * (1 + beat) * m) | 0)})`;
   c.setTransform(1, 0, 0, 1, 0, 0); const gr = c.createLinearGradient(0, 0, 0, VH); gr.addColorStop(0, lit(0, 1)); gr.addColorStop(1, lit(3, 1)); c.fillStyle = gr; c.fillRect(0, 0, VW, VH);
   c.strokeStyle = 'rgba(0,0,0,.16)'; c.lineWidth = 2 * z; c.beginPath(); const S = 96 * z, ox = -(cam.x * .22 * z) % S, oy = (cam.y * .12 * z) % S; for (let x = ox - S; x < VW + S; x += S) { c.moveTo(x, 0); c.lineTo(x, VH) } for (let y = oy - S; y < VH + S; y += S) { c.moveTo(0, y); c.lineTo(VW, y) } c.stroke();
   let sx = 0, sy = 0; if (g && g.dead && !calm) { const u = Math.max(0, 1 - (now - g.dead) / 260); sx = Math.sin(now * .09) * 5 * u; sy = Math.cos(now * .11) * 5 * u }
