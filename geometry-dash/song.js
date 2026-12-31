@@ -24,7 +24,7 @@ async function synth() { // in small steps, so the page stays responsive on phon
       if (d) { for (const j of [0, 1]) { const i = b * 16 + q * 2 + j, k = +KICK[i], n = +SNARE[i]; if (k > 4) kick(s + j * .125, .4 + k * .045); if (n > 4) snare(s + j * .125, .15 + n * .04); if (k < 5 && n < 5) hat(s + j * .125, .1) } bass(s, c[0] - 12 + riff[(q + b * 3) % 8], .22, .3); if (s > 63.8 && b % 4 !== 3) pluck(s, lead[(q + (b >> 1)) % 8], .12) }
     }
   }
-  for (const s of [31.97, 35.38, 63.88, 64.62]) add(s, 1.6, x => nz() * Math.exp(-x * 3.2) * .28);
+  for (const s of [31.97, 35.442, 63.942, 64.692]) add(s, 1.6, x => nz() * Math.exp(-x * 3.2) * .28);
   for (let i = 0; i < N; i++) o[i] = Math.tanh(o[i] * 1.1) * .8;
   const b = new AudioBuffer({ length: N, sampleRate: SR, numberOfChannels: 1 }); b.copyToChannel(o, 0); return b;
 }

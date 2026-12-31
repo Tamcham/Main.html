@@ -20,6 +20,7 @@ function prep(objs) { // buckets + open edges of the solids, so walls read as on
 function draw(c, cells, x0, x1, pal, t, opt) {
   opt = opt || {}; const hb = opt.hitbox, list = [];
   for (let q = Math.floor(x0 / 300) - 1; q <= Math.floor(x1 / 300) + 1; q++) for (const e of cells[q] || []) if (e.o.x > x0 - 60 && e.o.x < x1 + 60) list.push(e);
+  if (opt.only) { c.lineWidth = .8; for (const { o, d } of list) box(c, o, d); return }
   // fills first
   c.fillStyle = pal.fill; c.beginPath();
   for (const { o, d } of list) if (d && d.t === 'solid') c.rect(o.x - 15.2, o.y - 15.2, 30.4, 30.4); else if (d && d.t === 'slope') tri(c, o, d);

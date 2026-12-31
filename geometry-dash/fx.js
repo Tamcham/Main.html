@@ -22,9 +22,9 @@ class State {
   colors(k) { // colour triggers first, pulses on top
     const o = this.col, C = this.D.ch; for (let i = 0; i < C.length; i++) {
       const c = C[i]; let r = c[0], g = c[1], b = c[2], a = c[3]; for (const e of c[5]) { if (e[0] > k) break; const p = e[1] ? Math.min(1, (k - e[0]) / e[1]) : 1; r += (e[2] - r) * p; g += (e[3] - g) * p; b += (e[4] - b) * p; a += (e[5] - a) * p }
-      const P = c[6]; if (P.length) { let l = 0, h = P.length; while (l < h) { const m = l + h >> 1; P[m][0] <= k ? l = m + 1 : h = m } for (let q = Math.max(0, l - 2); q < l; q++) { const e = P[q], t = k - e[0]; if (t > e[1] + e[2] + e[3]) continue; const w = t < e[1] ? t / e[1] : t <= e[1] + e[2] ? 1 : 1 - (t - e[1] - e[2]) / e[3]; r += (e[4] - r) * w; g += (e[5] - g) * w; b += (e[6] - b) * w } }
+      const P = c[6]; if (P.length && !this.calm) { let l = 0, h = P.length; while (l < h) { const m = l + h >> 1; P[m][0] <= k ? l = m + 1 : h = m } for (let q = Math.max(0, l - 2); q < l; q++) { const e = P[q], t = k - e[0]; if (t > e[1] + e[2] + e[3]) continue; const w = t < e[1] ? t / e[1] : t <= e[1] + e[2] ? 1 : 1 - (t - e[1] - e[2]) / e[3]; r += (e[4] - r) * w; g += (e[5] - g) * w; b += (e[6] - b) * w } }
       o[i * 4] = r / 255; o[i * 4 + 1] = g / 255; o[i * 4 + 2] = b / 255; o[i * 4 + 3] = a;
-    } return o;
+    } if (this.calm) o[3] = 0; return o; // channel 0 is the white flash
   }
   value(list, k, v) { for (const e of list) { if (e[0] > k) break; v += (e[2] - v) * this.prog(k, e[0], e[1], e[3]) } return v }
   cam(k) { const c = this.D.cam, o = { z: this.value(c.zoom, k, 1), r: this.value(c.rot, k, 0), x: this.value(c.x, k, 0), y: this.value(c.y, k, 0), sx: 0, sy: 0 }; for (const e of c.shake) if (k >= e[0] && k < e[0] + e[1]) { const q = Math.floor(k / 4); o.sx += e[2] * (((Math.sin(q * 127.1) * 43758.5) % 1)); o.sy += e[2] * (((Math.sin(q * 311.7) * 24634.6) % 1)) } return o }
